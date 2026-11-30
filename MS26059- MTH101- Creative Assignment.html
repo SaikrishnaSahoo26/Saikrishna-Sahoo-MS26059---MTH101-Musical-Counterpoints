@@ -1,0 +1,3081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="nocturne">
+  <title>Matrix Counterpoint — Polyphonic Vector Space Visualizer</title>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..700;1,400..600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* 1. Nocturne palette & effects */
+      --background: #0a101d;
+      --surface-container-low: #0e1626;
+      --surface-container: #111b2e;
+      --surface-container-high: #17243c;
+
+      --on-surface: #f2ece1;
+      --on-surface-variant: #9ba8bf;
+
+      --outline: #384d73;
+      --outline-variant: #21304d;
+
+      --primary: #dfaa5b;
+      --on-primary: #0a101d;
+      --primary-container: #2b261c;
+      --on-primary-container: #f5dcb0;
+      --secondary: #687a99;
+      --tertiary: #7cc4e8;
+      --error: #f27474;
+      --on-error: #1a0606;
+
+      --data-1: #dfaa5b;
+      --data-2: #7cc4e8;
+      --data-3: #52d19c;
+      --data-4: #e07a5f;
+      --data-context: #4a5d80;
+
+      /* Piano key surface tokens */
+      --ivory-key: #ebe4d5;
+      --ivory-key-hover: #f5efe3;
+      --ivory-key-border: #8a95ab;
+      --ivory-key-text: #1c273d;
+      --ebony-key: #101726;
+      --ebony-key-hover: #1d2942;
+      --ebony-key-text: #9ba8bf;
+
+      --font-headline: 'EB Garamond', Georgia, serif;
+      --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-label: 'JetBrains Mono', monospace;
+
+      --rounded: 0.25rem;
+      --rounded-lg: 0.375rem;
+      --rounded-full: 9999px;
+
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-highlight: inset 0 1px 0 rgba(242, 236, 225, 0.05);
+      --brass-glow: radial-gradient(circle at 88% 12%, rgba(223, 170, 91, 0.09), transparent 45%);
+      --heading-tracking: -0.015em;
+      --label-tracking: 0.06em;
+      --sky-tint: color-mix(in srgb, var(--tertiary) 12%, transparent);
+      --brass-tint: color-mix(in srgb, var(--primary) 14%, transparent);
+      --mint-tint: color-mix(in srgb, var(--data-3) 14%, transparent);
+      --coral-tint: color-mix(in srgb, var(--error) 14%, transparent);
+
+      /* 3. Shared Foundation Tokens */
+      --positive: #52d19c;
+      --warning: #e07a5f;
+      --focus: #dfaa5b;
+
+      /* Focused Tool Type Scale */
+      --display-size: clamp(1.9rem, 1.45rem + 1.4vw, 2.5rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing Scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-medium: 320ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.52;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1320px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Hero Header */
+    .hero-header {
+      background-color: var(--background);
+      background-image: var(--brass-glow);
+      border-bottom: var(--hairline);
+      padding-bottom: var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+    }
+
+    .title {
+      font-family: var(--font-headline);
+      font-weight: 500;
+      font-size: var(--display-size);
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.08;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .title em {
+      font-style: italic;
+      font-weight: 400;
+      color: var(--primary);
+    }
+
+    .deck-brass {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--primary);
+      margin: var(--space-xs) 0 0 0;
+    }
+
+    .hero-lede {
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+      margin: var(--space-sm) 0 0 0;
+      font-size: var(--body-size);
+    }
+
+    .hero-meta-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    /* Nocturne Panels & Wells */
+    .panel {
+      background: var(--surface-container);
+      border: var(--hairline);
+      box-shadow: var(--panel-highlight);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+
+    .panel-compact {
+      padding: var(--space-md) var(--space-lg);
+    }
+
+    .observation-well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      color: var(--on-surface);
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--hairline);
+    }
+
+    .section-title {
+      font-family: var(--font-headline);
+      font-weight: 500;
+      font-size: var(--headline-size);
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.15;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .coord-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--tertiary);
+    }
+
+    .muted-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+
+    .badge {
+      background: var(--sky-tint);
+      color: var(--tertiary);
+      border: 1px solid color-mix(in srgb, var(--tertiary) 35%, transparent);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      white-space: nowrap;
+    }
+
+    .badge-brass {
+      background: var(--brass-tint);
+      color: var(--primary);
+      border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+    }
+
+    .badge-mint {
+      background: var(--mint-tint);
+      color: var(--data-3);
+      border: 1px solid color-mix(in srgb, var(--data-3) 35%, transparent);
+    }
+
+    .badge-coral {
+      background: var(--coral-tint);
+      color: var(--error);
+      border: 1px solid color-mix(in srgb, var(--error) 35%, transparent);
+    }
+
+    /* Expandable Glossary Accordion */
+    .glossary-details {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--panel-highlight);
+      overflow: hidden;
+    }
+
+    .glossary-summary {
+      list-style: none;
+      cursor: pointer;
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      background: var(--surface-container);
+      transition: background-color var(--dur-micro) var(--ease-out);
+      min-height: 48px;
+      user-select: none;
+    }
+    .glossary-summary::-webkit-details-marker { display: none; }
+    .glossary-summary:hover {
+      background: var(--surface-container-high);
+    }
+
+    .glossary-summary-left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      flex-wrap: wrap;
+    }
+
+    .glossary-title {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 500;
+      color: var(--on-surface);
+    }
+
+    .glossary-chevron {
+      color: var(--primary);
+      transition: transform var(--dur-short) var(--ease-in-out);
+      flex-shrink: 0;
+    }
+    .glossary-details[open] .glossary-chevron {
+      transform: rotate(180deg);
+    }
+
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+      gap: var(--space-md);
+      padding: var(--space-lg);
+      border-top: var(--hairline);
+    }
+
+    .glossary-card {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .glossary-card h3 {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: 1.125rem;
+      font-weight: 500;
+      color: var(--primary);
+    }
+
+    .glossary-card p {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      line-height: 1.55;
+    }
+
+    /* Inline Mathematical Matrix Bracket Notation */
+    .math-inline {
+      font-family: var(--font-label);
+      font-size: 0.85em;
+      color: var(--tertiary);
+      background: var(--surface-container-low);
+      padding: 0.1rem 0.35rem;
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .matrix-display {
+      display: inline-grid;
+      grid-template-columns: repeat(2, auto);
+      gap: 0.15rem 0.65rem;
+      padding: 0.25rem 0.55rem;
+      border-left: 1.5px solid var(--tertiary);
+      border-right: 1.5px solid var(--tertiary);
+      border-radius: 3px;
+      font-family: var(--font-label);
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      text-align: right;
+      vertical-align: middle;
+    }
+
+    .vec-display {
+      display: inline-grid;
+      grid-template-columns: auto;
+      gap: 0.1rem;
+      padding: 0.2rem 0.45rem;
+      border-left: 1.5px solid var(--primary);
+      border-right: 1.5px solid var(--primary);
+      border-radius: 3px;
+      font-family: var(--font-label);
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      text-align: right;
+      vertical-align: middle;
+    }
+
+    /* Control Deck & Audio Transport Bar */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: end;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    select, input[type="number"], input[type="text"] {
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      color: var(--on-surface);
+      background-color: var(--background);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      min-height: 44px;
+      padding: 0.5rem 0.75rem;
+      transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+      width: 100%;
+    }
+
+    select {
+      padding-right: 2.25rem;
+      cursor: pointer;
+    }
+
+    select:hover, input[type="number"]:hover {
+      background-color: var(--surface-container-low);
+    }
+
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      background: var(--background);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      padding: 0 var(--space-md);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: var(--outline-variant);
+      border-radius: var(--rounded-full);
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2px solid var(--background);
+      cursor: pointer;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2px solid var(--background);
+      cursor: pointer;
+    }
+
+    .bpm-readout {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+      min-width: 4.5ch;
+      text-align: right;
+    }
+
+    /* Audio Playback Control Bar directly beneath motif selector */
+    .transport-bar {
+      margin-top: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: var(--hairline);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .transport-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .btn {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      border-radius: var(--rounded);
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      cursor: pointer;
+      border: var(--hairline-strong);
+      background: transparent;
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--on-primary-container);
+      border-color: var(--on-primary-container);
+    }
+
+    .btn-brass-outline {
+      border-color: color-mix(in srgb, var(--primary) 60%, transparent);
+      color: var(--primary);
+      background: var(--brass-tint);
+    }
+    .btn-brass-outline:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--primary) 24%, transparent);
+    }
+
+    .btn-sky-outline {
+      border-color: color-mix(in srgb, var(--tertiary) 60%, transparent);
+      color: var(--tertiary);
+      background: var(--sky-tint);
+    }
+    .btn-sky-outline:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--tertiary) 24%, transparent);
+    }
+
+    .btn-stop {
+      border-color: color-mix(in srgb, var(--error) 65%, transparent);
+      color: var(--error);
+      background: var(--coral-tint);
+      font-weight: 600;
+    }
+    .btn-stop:hover:not(:disabled) {
+      background: var(--error);
+      color: var(--on-error);
+    }
+
+    .btn-active-playing {
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 0 0.65rem;
+      font-size: 0.7rem;
+    }
+
+    .transport-status {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--secondary);
+      flex-shrink: 0;
+    }
+    .status-dot.playing {
+      background: var(--data-3);
+    }
+    .status-dot.recording {
+      background: var(--error);
+    }
+
+    /* Main Asymmetric Workbench Grid */
+    .workbench-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* 2D Vector Trajectory Plot */
+    .canvas-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+    }
+
+    .legend-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: center;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+    .swatch-orig { background: var(--data-1); }
+    .swatch-trans { background: var(--data-2); }
+    .swatch-map { background: var(--data-3); }
+
+    .toggle-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: center;
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      min-height: 36px;
+    }
+
+    .checkbox-label input[type="checkbox"] {
+      accent-color: var(--primary);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    .canvas-stage {
+      position: relative;
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      min-height: 430px;
+      height: 430px;
+      overflow: hidden;
+    }
+
+    #trajectory-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: manipulation;
+    }
+
+    .hover-hud {
+      margin-top: var(--space-sm);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface-variant);
+    }
+
+    /* Matrix Inspector & Controls */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+      gap: var(--space-xs);
+      margin-bottom: var(--space-md);
+    }
+
+    .preset-btn {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      letter-spacing: 0.03em;
+      text-align: left;
+      padding: 0.5rem 0.6rem;
+      min-height: 44px;
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+    }
+    .preset-btn:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .preset-btn.active {
+      background: var(--brass-tint);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .preset-sub {
+      font-size: 0.65rem;
+      opacity: 0.85;
+    }
+
+    .matrix-editor-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-md);
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+
+    .matrix-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .matrix-bracket-box {
+      display: grid;
+      grid-template-columns: repeat(2, 68px);
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-sm);
+      border-left: 2px solid var(--tertiary);
+      border-right: 2px solid var(--tertiary);
+      border-radius: 4px;
+    }
+
+    .vec-bracket-box {
+      display: grid;
+      grid-template-columns: 68px;
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-sm);
+      border-left: 2px solid var(--primary);
+      border-right: 2px solid var(--primary);
+      border-radius: 4px;
+    }
+
+    .matrix-input {
+      font-family: var(--font-label) !important;
+      font-size: 0.9rem !important;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+      padding: 0.35rem 0.25rem !important;
+      min-height: 40px !important;
+      background: var(--surface-container) !important;
+    }
+
+    .math-op-symbol {
+      font-family: var(--font-headline);
+      font-size: 1.35rem;
+      color: var(--on-surface-variant);
+      padding-top: var(--space-md);
+    }
+
+    .invariants-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    .stat-tile {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    .stat-tile-value {
+      font-family: var(--font-headline);
+      font-size: 1.65rem;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      line-height: 1.15;
+      margin: var(--space-xs) 0;
+    }
+
+    .stat-tile-note {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      color: var(--tertiary);
+    }
+
+    .classification-banner {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-left: 3px solid var(--primary);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.85rem;
+      color: var(--on-surface-variant);
+    }
+    .classification-banner strong {
+      color: var(--on-surface);
+      font-weight: 600;
+    }
+
+    /* Interactive 3-Octave Virtual Piano */
+    .piano-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    .piano-action-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .step-dur-select {
+      width: auto !important;
+      min-height: 36px !important;
+      padding: 0.25rem 2rem 0.25rem 0.65rem !important;
+      font-family: var(--font-label) !important;
+      font-size: var(--label-size) !important;
+    }
+
+    .piano-scroll-wrap {
+      overflow-x: auto;
+      padding-bottom: var(--space-xs);
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+    }
+
+    .piano-keyboard {
+      position: relative;
+      height: 164px;
+      min-width: 840px;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .piano-key-white {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: var(--ivory-key);
+      border: 1px solid var(--ivory-key-border);
+      border-radius: 0 0 4px 4px;
+      color: var(--ivory-key-text);
+      font-family: var(--font-label);
+      font-size: 0.65rem;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 6px;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+      z-index: 1;
+    }
+
+    .piano-key-white:hover {
+      background: var(--ivory-key-hover);
+    }
+
+    .piano-key-black {
+      position: absolute;
+      top: 0;
+      height: 102px;
+      background: var(--ebony-key);
+      border: 1px solid var(--outline);
+      border-radius: 0 0 3px 3px;
+      color: var(--ebony-key-text);
+      font-family: var(--font-label);
+      font-size: 0.58rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 5px;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+      z-index: 2;
+    }
+
+    .piano-key-black:hover {
+      background: var(--ebony-key-hover);
+    }
+
+    .piano-key-white.active-orig, .piano-key-black.active-orig {
+      background: var(--data-1);
+      color: var(--on-primary);
+      transform: translateY(2px);
+    }
+
+    .piano-key-white.active-trans, .piano-key-black.active-trans {
+      background: var(--data-2);
+      color: var(--on-primary);
+      transform: translateY(2px);
+    }
+
+    .piano-key-white.active-both, .piano-key-black.active-both {
+      background: var(--data-3);
+      color: var(--on-primary);
+      transform: translateY(2px);
+    }
+
+    .piano-key-white.active-manual, .piano-key-black.active-manual {
+      background: var(--on-primary-container);
+      color: var(--on-primary);
+      transform: translateY(2px);
+    }
+
+    .key-anchor-c4 {
+      border-bottom: 4px solid var(--primary);
+    }
+
+    .piano-feedback-bar {
+      margin-top: var(--space-sm);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Matrix Math Breakdown Table */
+    .formula-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      margin-bottom: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.85rem;
+    }
+
+    .formula-equation {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .table-scroll {
+      max-height: 360px;
+      overflow: auto;
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      background: var(--background);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-container-high);
+      color: var(--tertiary);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      text-align: left;
+      padding: 0.65rem 0.85rem;
+      border-bottom: var(--hairline-strong);
+      white-space: nowrap;
+      z-index: 1;
+    }
+
+    thead th.num, tbody td.num {
+      text-align: right;
+    }
+
+    tbody tr {
+      border-bottom: var(--hairline);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+
+    tbody tr:hover {
+      background: var(--surface-container);
+    }
+
+    tbody tr.row-highlighted {
+      background: var(--brass-tint);
+    }
+
+    tbody tr.row-playing {
+      background: var(--sky-tint);
+    }
+
+    tbody td {
+      padding: 0.5rem 0.85rem;
+      font-family: var(--font-label);
+      font-size: 0.8rem;
+      color: var(--on-surface);
+      white-space: nowrap;
+    }
+
+    .cell-orig { color: var(--data-1); font-weight: 600; }
+    .cell-trans { color: var(--data-2); font-weight: 600; }
+    .cell-muted { color: var(--on-surface-variant); }
+
+    .footer-source {
+      border-top: var(--hairline);
+      padding-top: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+
+    @media (max-width: 980px) {
+      .workbench-grid {
+        grid-template-columns: 1fr;
+      }
+      .controls-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-md);
+      }
+      .panel {
+        padding: var(--space-md);
+      }
+      .canvas-stage {
+        min-height: 320px;
+        height: 320px;
+      }
+      .transport-buttons .btn {
+        flex: 1 1 auto;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+    <!-- Hero Header -->
+    <header class="hero-header">
+      <div>
+        <h1 class="title">Matrix <em>Counterpoint</em></h1>
+        <p class="deck-brass">Polyphonic Vector Space Visualizer · 2D Linear Algebra &amp; Musical Symmetry</p>
+        <p class="hero-lede">
+          Represent melodies as sequences of 2D vectors <em>p = (t, y)ᵀ</em> in time–pitch space, apply 2×2 matrix transformations <em>p' = Mp + v</em>, and audition original and transformed voices simultaneously as counterpoint duets.
+        </p>
+      </div>
+      <div class="hero-meta-badges">
+        <span class="badge badge-brass" id="header-motif-count">46 Note Vectors</span>
+        <span class="badge" id="header-det-badge">det(M) = -1</span>
+      </div>
+    </header>
+
+    <!-- Expandable Dropdown Glossary -->
+    <details class="glossary-details" id="glossary-panel">
+      <summary class="glossary-summary">
+        <span class="glossary-summary-left">
+          <span class="badge badge-brass">Reference Guide</span>
+          <span class="glossary-title">Non-Musician's Guide to Musical Matrix Math</span>
+        </span>
+        <svg class="glossary-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </summary>
+      <div class="glossary-grid">
+        <article class="glossary-card">
+          <h3>1. The 2D Note Vector p = (t, y)ᵀ</h3>
+          <p>
+            Every musical note is plotted as a column vector in <strong>ℝ²</strong>:
+            <span class="vec-display"><span>t</span><span>y</span></span>
+            where <strong>t</strong> is onset time in beats and <strong>y</strong> is pitch in semitones relative to Middle C (C4 = 0). One octave up is +12 semitones; one fifth up is +7.
+          </p>
+        </article>
+        <article class="glossary-card">
+          <h3>2. Pitch Inversion · Reflection F₀</h3>
+          <p>
+            Applying <span class="matrix-display"><span>1</span><span>0</span><span>0</span><span>-1</span></span> leaves time <em>t</em> untouched and negates pitch (<em>y ↦ −y</em>). Geometrically, this is reflection across the horizontal axis <em>y = 0</em> (the reflection matrix <em>F₀</em>, with determinant −1). Ascending leaps become descending leaps.
+          </p>
+        </article>
+        <article class="glossary-card">
+          <h3>3. Time Retrograde · Vertical Flip</h3>
+          <p>
+            Applying <span class="matrix-display"><span>-1</span><span>0</span><span>0</span><span>1</span></span> negates time (<em>t ↦ −t</em>) while preserving pitch. Shifting by <em>vₜ = T</em> moves the reversed melody back into positive beats [0, T], playing the motif backwards from last note to first.
+          </p>
+        </article>
+        <article class="glossary-card">
+          <h3>4. 180° Rotation · Retrograde Inversion</h3>
+          <p>
+            The rotation matrix <em>R<sub>π</sub></em> = <span class="matrix-display"><span>-1</span><span>0</span><span>0</span><span>-1</span></span> flips both time and pitch simultaneously (determinant +1, trace −2). Classical composers like J.S. Bach used this symmetry—upside-down and backwards—to craft mirror canons.
+          </p>
+        </article>
+        <article class="glossary-card">
+          <h3>5. Transposition &amp; Canon: p' = Mp + v</h3>
+          <p>
+            Adding a translation vector <span class="vec-display"><span>vₜ</span><span>vᵧ</span></span> shifts onset time by <em>vₜ</em> beats (creating a staggered canon) and transposes pitch by <em>vᵧ</em> semitones (e.g., <em>vᵧ = +7</em> for a musical fifth). Together, <em>p' = Mp + v</em> combines linear geometry with rhythmic offset.
+          </p>
+        </article>
+        <article class="glossary-card">
+          <h3>6. Counterpoint Duets &amp; det(M)</h3>
+          <p>
+            Playing <em>p</em> and <em>p'</em> together forms a polyphonic duet. Notice the matrix invariants: <strong>det(M) = ad − bc</strong> tracks orientation (+1 for rotations, −1 for mirror reflections, 0 if collapsed onto a single line), while <strong>Tr(M) = a + d</strong> sums the diagonal scaling factors.
+          </p>
+        </article>
+      </div>
+    </details>
+
+    <!-- Top Control Deck & Audio Playback Control Bar -->
+    <section class="panel" aria-label="Motif and Synthesis Controls">
+      <div class="controls-grid">
+        <div class="field-group">
+          <label class="field-label" for="theme-select">
+            <span>1. Motif / Musical Theme</span>
+            <span class="coord-label" id="theme-meta-label">C Minor · 46 Notes</span>
+          </label>
+          <select id="theme-select" onchange="handleThemeChange(this.value)">
+            <option value="beethoven5">Beethoven's 5th Symphony ('Fate' Theme — Extended)</option>
+            <option value="pirates">Pirates of the Caribbean ('He's a Pirate' — 72-Note Epic)</option>
+            <option value="imperial">Star Wars ('The Imperial March')</option>
+            <option value="godfather">The Godfather Theme ('Speak Softly, Love')</option>
+            <option value="hedwig">Harry Potter ('Hedwig's Theme')</option>
+            <option value="mission">Mission: Impossible Theme (5/4 Meter)</option>
+            <option value="custom">Custom Motif (Recorded via Virtual Piano)</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="timbre-select">
+            <span>2. Instrument Timbre</span>
+          </label>
+          <select id="timbre-select" onchange="handleTimbreChange(this.value)">
+            <option value="piano">Concert Piano (Warm Harmonic Decay)</option>
+            <option value="trumpet">Trumpet / Brass (Resonant Filter Swell)</option>
+            <option value="violin">Violin / Strings (Ensemble Vibrato)</option>
+            <option value="synth">Analog Synthesizer (Dual-Osc Poly)</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="bpm-slider">
+            <span>3. Tempo (BPM)</span>
+            <span class="muted-label">40–220</span>
+          </label>
+          <div class="slider-wrap">
+            <input type="range" id="bpm-slider" min="40" max="220" step="1" value="108" oninput="handleBpmChange(this.value)">
+            <span class="bpm-readout" id="bpm-readout">108</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Audio Playback Control Bar directly beneath motif selector -->
+      <div class="transport-bar" role="region" aria-label="Audio Playback Control Bar">
+        <div class="transport-buttons">
+          <button type="button" class="btn btn-brass-outline" id="btn-play-orig" onclick="playSequence('original')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            Play Original Solo
+          </button>
+          <button type="button" class="btn btn-sky-outline" id="btn-play-trans" onclick="playSequence('transformed')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            Play Transformed Solo
+          </button>
+          <button type="button" class="btn btn-primary" id="btn-play-duet" onclick="playSequence('duet')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            Play Duet (Simultaneous)
+          </button>
+          <button type="button" class="btn btn-stop" id="btn-stop-audio" onclick="stopAllAudio(true)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect></svg>
+            STOP Audio
+          </button>
+        </div>
+
+        <div class="transport-status" aria-live="polite">
+          <span class="status-dot" id="status-dot"></span>
+          <span id="playback-status">Ready — Select a playback voice or audition notes</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Primary Workbench: 2D Vector Trajectory Canvas + Matrix Transformation Controls -->
+    <div class="workbench-grid">
+      <!-- Left: 2D Vector Trajectory Canvas -->
+      <section class="panel" aria-label="2D Vector Trajectory Plot">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">2D Vector Trajectory in Time–Pitch Space</h2>
+          </div>
+          <span class="coord-label" id="canvas-range-label">t ∈ [0, 24] beats · y ∈ [-12, 23]</span>
+        </div>
+
+        <div class="canvas-toolbar">
+          <div class="legend-group">
+            <span class="legend-item"><span class="legend-swatch swatch-orig"></span>Original p = (t, y)ᵀ</span>
+            <span class="legend-item"><span class="legend-swatch swatch-trans"></span>Transformed p' = Mp + v</span>
+            <span class="legend-item"><span class="legend-swatch swatch-map"></span>Mapping Vector p → p'</span>
+          </div>
+          <div class="toggle-group">
+            <label class="checkbox-label">
+              <input type="checkbox" id="toggle-mapping-vectors" onchange="handleVisualOptionChange()">
+              Show p → p' vectors
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="toggle-auto-shift" checked onchange="handleAutoShiftToggle(this.checked)">
+              Auto-align t' ≥ 0
+            </label>
+          </div>
+        </div>
+
+        <div class="canvas-stage">
+          <canvas id="trajectory-canvas" aria-label="Interactive 2D plot of time versus pitch vectors"></canvas>
+        </div>
+
+        <div class="hover-hud" id="canvas-hover-hud">
+          <span>Hover or tap any note node on the trajectory to inspect its coordinates and audition its pitch.</span>
+          <span class="coord-label" id="hud-beat-cursor">Beat: 0.00</span>
+        </div>
+      </section>
+
+      <!-- Right: 2x2 Matrix Transformation Controls & Invariants -->
+      <section class="panel" aria-label="2D Matrix Transformation Workbench">
+        <div class="section-header">
+          <h2 class="section-title">Linear Transformation M &amp; Shift v</h2>
+          <span class="coord-label">p' = M·p + v</span>
+        </div>
+
+        <div class="preset-grid" role="group" aria-label="Matrix Transformation Presets">
+          <button type="button" class="preset-btn" data-preset="inversion" onclick="applyPreset('inversion')">
+            <strong>Pitch Inversion</strong>
+            <span class="preset-sub">[1 0; 0 -1] · F₀</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="retrograde" onclick="applyPreset('retrograde')">
+            <strong>Time Retrograde</strong>
+            <span class="preset-sub">[-1 0; 0 1]</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="rotation180" onclick="applyPreset('rotation180')">
+            <strong>180° Rotation</strong>
+            <span class="preset-sub">[-1 0; 0 -1] · R_π</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="canon5th" onclick="applyPreset('canon5th')">
+            <strong>Fifth Canon</strong>
+            <span class="preset-sub">I₂ + (2, +7)ᵀ</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="augment" onclick="applyPreset('augment')">
+            <strong>Augmentation 2×</strong>
+            <span class="preset-sub">[2 0; 0 1] · M₁(2)</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="diminution" onclick="applyPreset('diminution')">
+            <strong>Diminution 0.5×</strong>
+            <span class="preset-sub">[0.5 0; 0 1]</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="shear" onclick="applyPreset('shear')">
+            <strong>Pitch Shear</strong>
+            <span class="preset-sub">[1 0; 0.5 1] · L₂,₁</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="swap90" onclick="applyPreset('swap90')">
+            <strong>90° Rotation</strong>
+            <span class="preset-sub">[0 -1; 1 0] · R_π/2</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="identity" onclick="applyPreset('identity')">
+            <strong>Identity Unison</strong>
+            <span class="preset-sub">[1 0; 0 1] · I₂</span>
+          </button>
+        </div>
+
+        <div class="matrix-editor-row">
+          <div class="matrix-block">
+            <span class="muted-label">Matrix M</span>
+            <div class="matrix-bracket-box">
+              <input type="number" class="matrix-input" id="m-a" step="0.25" value="1" aria-label="Matrix entry a (row 1, col 1)" oninput="handleMatrixInput()">
+              <input type="number" class="matrix-input" id="m-b" step="0.25" value="0" aria-label="Matrix entry b (row 1, col 2)" oninput="handleMatrixInput()">
+              <input type="number" class="matrix-input" id="m-c" step="0.25" value="0" aria-label="Matrix entry c (row 2, col 1)" oninput="handleMatrixInput()">
+              <input type="number" class="matrix-input" id="m-d" step="0.25" value="-1" aria-label="Matrix entry d (row 2, col 2)" oninput="handleMatrixInput()">
+            </div>
+          </div>
+
+          <span class="math-op-symbol" aria-hidden="true">+</span>
+
+          <div class="matrix-block">
+            <span class="muted-label">Shift v (t, y)</span>
+            <div class="vec-bracket-box">
+              <input type="number" class="matrix-input" id="v-t" step="0.5" value="0" aria-label="Time shift v_t in beats" oninput="handleShiftInput()">
+              <input type="number" class="matrix-input" id="v-y" step="1" value="12" aria-label="Pitch transposition v_y in semitones" oninput="handleShiftInput()">
+            </div>
+          </div>
+        </div>
+
+        <div class="invariants-grid">
+          <div class="stat-tile">
+            <div class="muted-label">Determinant · det(M)</div>
+            <div class="stat-tile-value" id="stat-det">-1.00</div>
+            <div class="stat-tile-note" id="stat-det-note">Invertible · Flips orientation</div>
+          </div>
+          <div class="stat-tile">
+            <div class="muted-label">Trace · Tr(M)</div>
+            <div class="stat-tile-value" id="stat-trace">0.00</div>
+            <div class="stat-tile-note" id="stat-trace-note">Sum a + d = 1 + (-1)</div>
+          </div>
+        </div>
+
+        <div class="classification-banner" id="matrix-classification">
+          <strong>Pitch Inversion (Reflection F₀):</strong> Flips pitch intervals upside down around the vertical shift axis while preserving rhythm.
+        </div>
+      </section>
+    </div>
+
+    <!-- Interactive 3-Octave Virtual Piano Keyboard -->
+    <section class="panel" aria-label="3-Octave Virtual Piano Keyboard">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">3-Octave Virtual Piano &amp; Custom Motif Recorder</h2>
+        </div>
+        <span class="coord-label">Range: C3 (y = -12) to B5 (y = +23) · Anchor C4 (y = 0)</span>
+      </div>
+
+      <div class="piano-controls">
+        <div class="piano-action-row">
+          <button type="button" class="btn btn-brass-outline btn-sm" id="btn-record-toggle" onclick="toggleRecording()">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle></svg>
+            <span id="record-btn-label">Record Custom Motif</span>
+          </button>
+
+          <label class="muted-label" for="record-step-dur" style="margin-left: 0.25rem;">Step Dur:</label>
+          <select id="record-step-dur" class="step-dur-select" onchange="handleRecordDurChange(this.value)">
+            <option value="0.5">Eighth (0.5b)</option>
+            <option value="1" selected>Quarter (1.0b)</option>
+            <option value="1.5">Dotted (1.5b)</option>
+            <option value="2">Half (2.0b)</option>
+          </select>
+
+          <button type="button" class="btn btn-sm" id="btn-add-rest" onclick="addCustomRest()">+ Rest</button>
+          <button type="button" class="btn btn-sm" id="btn-undo-note" onclick="undoCustomNote()">Undo</button>
+          <button type="button" class="btn btn-sm btn-stop" id="btn-clear-custom" onclick="clearCustomMotif(this)">Clear Custom</button>
+        </div>
+
+        <div class="piano-action-row">
+          <span class="badge badge-brass" id="custom-count-badge">Custom: 0 notes</span>
+        </div>
+      </div>
+
+      <div class="piano-scroll-wrap">
+        <div class="piano-keyboard" id="piano-keyboard" role="group" aria-label="36-key virtual piano from C3 to B5"></div>
+      </div>
+
+      <div class="piano-feedback-bar">
+        <span id="piano-last-played">Click or tap any piano key to audition live Web Audio timbre.</span>
+        <span>Highlight colors: Brass = Original · Sky = Transformed · Mint = Unison Overlap</span>
+      </div>
+    </section>
+
+    <!-- Matrix Math Breakdown Table -->
+    <section class="panel" aria-label="Matrix Math Breakdown Table">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Matrix Math Breakdown: Step-by-Step Note Vectors</h2>
+        </div>
+        <span class="coord-label" id="table-count-label">Showing 46 Vectors</span>
+      </div>
+
+      <div class="formula-strip">
+        <div class="formula-equation" id="formula-live-equation">
+          <span>p' =</span>
+          <span class="matrix-display" id="formula-m-box"><span>1</span><span>0</span><span>0</span><span>-1</span></span>
+          <span class="vec-display"><span>t</span><span>y</span></span>
+          <span>+</span>
+          <span class="vec-display" id="formula-v-box"><span>0</span><span>12</span></span>
+          <span>=</span>
+          <span class="vec-display" id="formula-expr-box"><span>1·t + 0·y + 0</span><span>0·t + (-1)·y + 12</span></span>
+        </div>
+        <div class="muted-label" id="formula-invariants-inline">det(M) = -1.00 · Tr(M) = 0.00 · Invertible</div>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Original Note</th>
+              <th>Vector p = (t, y)ᵀ</th>
+              <th>Matrix Product M·p</th>
+              <th>Transformed p' = M·p + v</th>
+              <th>Transformed Note</th>
+              <th class="num">Dur (beats)</th>
+              <th class="num">Audition</th>
+            </tr>
+          </thead>
+          <tbody id="math-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer-source">
+      <span>Mathematical framework grounded in MTH101 Linear Algebra Conversations (vectors in ℝ², rotation &amp; reflection matrices R<sub>θ</sub>, F₀, elementary matrices, and determinants det(M) = ad − bc).</span>
+      <span>Audio synthesized locally via Web Audio API.</span>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    // =========================================================================
+    // 1. MUSICAL THEMES & THEORY HELPERS
+    // =========================================================================
+    const NOTE_NAMES = [`C`, `C#`, `D`, `Eb`, `E`, `F`, `F#`, `G`, `Ab`, `A`, `Bb`, `B`];
+    const ANCHOR_MIDI = 60; // C4 = y = 0
+    const PIANO_MIN_MIDI = 48; // C3
+    const PIANO_MAX_MIDI = 83; // B5
+
+    function midiToName(midi) {
+      const m = Math.round(midi);
+      const octave = Math.floor(m / 12) - 1;
+      const name = NOTE_NAMES[((m % 12) + 12) % 12];
+      return `${name}${octave}`;
+    }
+
+    function midiToFreq(midi) {
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    function buildSequenceFromTokens(tokens) {
+      let t = 0;
+      const notes = [];
+      for (let i = 0; i < tokens.length; i++) {
+        const item = tokens[i];
+        const d = item.d;
+        if (item.midi !== null && item.midi !== undefined) {
+          notes.push({
+            t: Number(t.toFixed(4)),
+            d: Number(d.toFixed(4)),
+            midi: item.midi,
+            y: item.midi - ANCHOR_MIDI
+          });
+        }
+        t += d;
+      }
+      return { notes, totalBeats: Number(t.toFixed(4)) };
+    }
+
+    // Helper for concise accurate score authoring
+    function n(midi, d) { return { midi, d }; }
+    function r(d) { return { midi: null, d }; }
+
+    const THEMES = {
+      beethoven5: {
+        name: `Beethoven's 5th Symphony ('Fate' Theme — Extended)`,
+        keyLabel: `C Minor`,
+        defaultBpm: 108,
+        defaultPreset: `inversion`,
+        defaultVy: 12,
+        seq: buildSequenceFromTokens([
+          // Bars 1-2: Fate motif 1
+          r(0.5), n(67, 0.5), n(67, 0.5), n(67, 0.5), n(63, 2.0),
+          // Bars 3-4: Fate motif 2
+          r(0.5), n(65, 0.5), n(65, 0.5), n(65, 0.5), n(62, 2.5),
+          // Bars 5-8: Rising sequences to Eb5 -> C5
+          r(0.5), n(67, 0.5), n(67, 0.5), n(67, 0.5), n(63, 0.5),
+          n(68, 0.5), n(68, 0.5), n(68, 0.5), n(67, 0.5),
+          n(75, 0.5), n(75, 0.5), n(75, 0.5), n(72, 2.0),
+          // Bars 9-12: Second ascent to F5 -> D5
+          r(0.5), n(67, 0.5), n(67, 0.5), n(67, 0.5), n(62, 0.5),
+          n(68, 0.5), n(68, 0.5), n(68, 0.5), n(67, 0.5),
+          n(77, 0.5), n(77, 0.5), n(77, 0.5), n(74, 2.0),
+          // Bars 13-16: Apex & rhythmic cadence in C minor
+          n(79, 0.5), n(79, 0.5), n(77, 0.5), n(75, 1.0),
+          n(74, 0.5), n(72, 0.5), n(71, 0.5), n(72, 0.5),
+          n(74, 0.5), n(75, 0.5), n(72, 1.5),
+          n(67, 0.5), n(67, 0.5), n(67, 0.5), n(72, 2.0)
+        ])
+      },
+      pirates: {
+        name: `Pirates of the Caribbean ('He's a Pirate' — 72-Note Epic)`,
+        keyLabel: `D Minor`,
+        defaultBpm: 142,
+        defaultPreset: `canon5th`,
+        defaultVy: 7,
+        seq: buildSequenceFromTokens([
+          // Pickup
+          n(62, 0.5), n(65, 0.5),
+          // Phrase 1
+          n(67, 1.0), n(67, 1.0), n(67, 0.5), n(69, 0.5),
+          n(70, 1.0), n(70, 1.0), n(70, 0.5), n(72, 0.5),
+          n(69, 1.0), n(69, 1.0), n(67, 0.5), n(65, 0.5),
+          n(65, 0.5), n(67, 1.5),
+          // Phrase 2
+          n(62, 0.5), n(65, 0.5),
+          n(67, 1.0), n(67, 1.0), n(67, 0.5), n(69, 0.5),
+          n(70, 1.0), n(70, 1.0), n(70, 0.5), n(72, 0.5),
+          n(69, 1.0), n(69, 1.0), n(67, 0.5), n(65, 0.5),
+          n(67, 1.5),
+          // Phrase 3 (Lift)
+          n(62, 0.5), n(65, 0.5),
+          n(67, 1.0), n(67, 1.0), n(67, 0.5), n(70, 0.5),
+          n(72, 1.0), n(72, 1.0), n(72, 0.5), n(74, 0.5),
+          n(70, 1.0), n(70, 1.0), n(69, 0.5), n(67, 0.5),
+          n(69, 0.5), n(62, 1.5),
+          // Phrase 4 (Bridge)
+          n(62, 0.5), n(64, 0.5),
+          n(65, 1.0), n(65, 1.0), n(67, 1.0), n(69, 0.5), n(62, 1.5),
+          n(62, 0.5), n(65, 0.5), n(64, 1.0), n(64, 1.0),
+          n(65, 0.5), n(62, 0.5), n(64, 1.5),
+          // Phrase 5 (Climax turnaround)
+          n(62, 0.5), n(65, 0.5),
+          n(67, 1.0), n(67, 1.0), n(70, 0.5), n(72, 0.5),
+          n(74, 1.0), n(74, 1.0), n(72, 0.5), n(70, 0.5),
+          n(69, 1.0), n(67, 0.5), n(65, 0.5), n(64, 0.5), n(62, 2.0)
+        ])
+      },
+      imperial: {
+        name: `Star Wars ('The Imperial March')`,
+        keyLabel: `G Minor`,
+        defaultBpm: 104,
+        defaultPreset: `inversion`,
+        defaultVy: 14,
+        seq: buildSequenceFromTokens([
+          // A1
+          n(67, 1.0), n(67, 1.0), n(67, 1.0), n(63, 0.75), n(70, 0.25),
+          n(67, 1.0), n(63, 0.75), n(70, 0.25), n(67, 2.0),
+          // A2
+          n(74, 1.0), n(74, 1.0), n(74, 1.0), n(75, 0.75), n(70, 0.25),
+          n(66, 1.0), n(63, 0.75), n(70, 0.25), n(67, 2.0),
+          // B1
+          n(79, 1.0), n(67, 0.75), n(67, 0.25), n(79, 1.0),
+          n(78, 0.75), n(77, 0.25), n(76, 0.25), n(75, 0.25), n(76, 0.5), r(0.5),
+          n(68, 0.5), n(73, 1.0), n(72, 0.75), n(71, 0.25),
+          // B2
+          n(70, 0.25), n(69, 0.25), n(70, 0.5), r(0.5),
+          n(63, 0.5), n(66, 1.0), n(63, 0.75), n(66, 0.25),
+          n(70, 1.0), n(67, 0.75), n(70, 0.25), n(74, 2.0)
+        ])
+      },
+      godfather: {
+        name: `The Godfather Theme ('Speak Softly, Love')`,
+        keyLabel: `C Minor`,
+        defaultBpm: 84,
+        defaultPreset: `retrograde`,
+        defaultVy: 0,
+        seq: buildSequenceFromTokens([
+          n(67, 0.5), n(72, 0.5), n(75, 0.5), n(74, 0.5), n(72, 0.5), n(75, 0.5),
+          n(72, 0.5), n(74, 0.5), n(72, 0.5), n(68, 0.5), n(70, 0.5), n(67, 2.5),
+          n(67, 0.5), n(72, 0.5), n(75, 0.5), n(74, 0.5), n(72, 0.5), n(75, 0.5),
+          n(72, 0.5), n(74, 0.5), n(72, 0.5), n(67, 0.5), n(66, 0.5), n(65, 2.5),
+          n(65, 0.5), n(68, 0.5), n(71, 0.5), n(74, 2.0),
+          n(65, 0.5), n(68, 0.5), n(71, 0.5), n(72, 2.0),
+          n(60, 0.5), n(63, 0.5), n(70, 0.5), n(68, 0.5), n(67, 0.5), n(70, 0.5),
+          n(68, 0.5), n(68, 0.5), n(67, 0.5), n(67, 0.5), n(59, 0.5), n(60, 2.5)
+        ])
+      },
+      hedwig: {
+        name: `Harry Potter ('Hedwig's Theme')`,
+        keyLabel: `E Minor`,
+        defaultBpm: 126,
+        defaultPreset: `rotation180`,
+        defaultVy: 12,
+        seq: buildSequenceFromTokens([
+          n(59, 0.5), n(64, 1.5), n(67, 0.5), n(66, 1.0), n(64, 2.0),
+          n(71, 1.0), n(69, 2.5), n(66, 2.5),
+          n(64, 1.5), n(67, 0.5), n(66, 1.0), n(63, 2.0), n(65, 1.0), n(59, 3.0),
+          n(59, 0.5), n(64, 1.5), n(67, 0.5), n(66, 1.0), n(64, 2.0),
+          n(71, 1.0), n(74, 2.0), n(73, 1.0), n(72, 2.0),
+          n(68, 1.0), n(72, 1.5), n(71, 0.5), n(70, 1.0), n(58, 2.0), n(67, 1.0), n(64, 3.0)
+        ])
+      },
+      mission: {
+        name: `Mission: Impossible Theme (5/4 Meter)`,
+        keyLabel: `G Minor · 5/4`,
+        defaultBpm: 162,
+        defaultPreset: `canon5th`,
+        defaultVy: 7,
+        seq: buildSequenceFromTokens([
+          // Bass ostinato bars
+          n(55, 1.5), n(55, 1.5), n(58, 1.0), n(60, 1.0),
+          n(55, 1.5), n(55, 1.5), n(53, 1.0), n(54, 1.0),
+          n(55, 1.5), n(55, 1.5), n(58, 1.0), n(60, 1.0),
+          n(55, 1.5), n(55, 1.5), n(53, 1.0), n(54, 1.0),
+          // Spy motif high
+          n(70, 0.5), n(67, 0.5), n(62, 2.5), r(1.5),
+          n(70, 0.5), n(67, 0.5), n(61, 2.5), r(1.5),
+          n(70, 0.5), n(67, 0.5), n(60, 2.5), r(1.5),
+          n(58, 0.5), n(60, 2.5), r(2.0),
+          // Final reprise
+          n(70, 0.5), n(67, 0.5), n(74, 2.5), r(1.5),
+          n(70, 0.5), n(67, 0.5), n(73, 2.5), r(1.5),
+          n(70, 0.5), n(67, 0.5), n(72, 2.5), r(1.5),
+          n(70, 0.5), n(72, 2.5)
+        ])
+      }
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const appState = {
+      themeKey: `beethoven5`,
+      timbre: `piano`,
+      bpm: 108,
+      matrix: { a: 1, b: 0, c: 0, d: -1 },
+      shift: { vt: 0, vy: 12 },
+      activePreset: `inversion`,
+      showMappingVectors: false,
+      autoAlignTime: true,
+      isRecording: false,
+      recordStepDur: 1,
+      customTokens: [],
+      selectedRowIndex: -1,
+      hoveredNode: null // { voice: 'orig'|'trans', index }
+    };
+
+    // Computed geometry cache
+    let computedPairs = []; // [{ index, orig, trans, mp, endTimeOrig, endTimeTrans }]
+    let currentBounds = { tMin: 0, tMax: 16, yMin: -12, yMax: 24 };
+
+    // Playback state & Web Audio node registry
+    let audioCtx = null;
+    const playback = {
+      isPlaying: false,
+      mode: null, // 'original' | 'transformed' | 'duet'
+      startTimeAudio: 0,
+      totalSec: 0,
+      totalBeats: 0,
+      rafId: null,
+      stopTimerId: null,
+      activeNodes: [],
+      activeTimers: []
+    };
+
+    // =========================================================================
+    // 3. STATE PERSISTENCE (Gemini Notebook Shim API)
+    // =========================================================================
+    async function savePersistedState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          await window.notebookAppApi.setAppState({
+            themeKey: appState.themeKey,
+            timbre: appState.timbre,
+            bpm: appState.bpm,
+            matrix: appState.matrix,
+            shift: appState.shift,
+            activePreset: appState.activePreset,
+            showMappingVectors: appState.showMappingVectors,
+            autoAlignTime: appState.autoAlignTime,
+            recordStepDur: appState.recordStepDur,
+            customTokens: appState.customTokens
+          });
+        }
+      } catch (err) {
+        // Ignore persistence errors in standalone preview
+      }
+    }
+
+    async function loadPersistedState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            if (saved.themeKey && (THEMES[saved.themeKey] || saved.themeKey === `custom`)) {
+              appState.themeKey = saved.themeKey;
+            }
+            if (saved.timbre) appState.timbre = saved.timbre;
+            if (typeof saved.bpm === `number`) appState.bpm = Math.min(220, Math.max(40, saved.bpm));
+            if (saved.matrix && typeof saved.matrix.a === `number`) {
+              appState.matrix = {
+                a: Number(saved.matrix.a) || 0,
+                b: Number(saved.matrix.b) || 0,
+                c: Number(saved.matrix.c) || 0,
+                d: Number(saved.matrix.d) || 0
+              };
+            }
+            if (saved.shift && typeof saved.shift.vt === `number`) {
+              appState.shift = {
+                vt: Number(saved.shift.vt) || 0,
+                vy: Number(saved.shift.vy) || 0
+              };
+            }
+            if (saved.activePreset) appState.activePreset = saved.activePreset;
+            if (typeof saved.showMappingVectors === `boolean`) appState.showMappingVectors = saved.showMappingVectors;
+            if (typeof saved.autoAlignTime === `boolean`) appState.autoAlignTime = saved.autoAlignTime;
+            if (typeof saved.recordStepDur === `number`) appState.recordStepDur = saved.recordStepDur;
+            if (Array.isArray(saved.customTokens)) appState.customTokens = saved.customTokens;
+          }
+        }
+      } catch (err) {
+        // Proceed with defaults
+      }
+    }
+
+    // =========================================================================
+    // 4. MATRIX LINEAR ALGEBRA ENGINE
+    // =========================================================================
+    function getActiveSequence() {
+      if (appState.themeKey === `custom`) {
+        return buildSequenceFromTokens(appState.customTokens);
+      }
+      const theme = THEMES[appState.themeKey] || THEMES.beethoven5;
+      return theme.seq;
+    }
+
+    function fmtNum(val) {
+      const rounded = Math.round(val * 100) / 100;
+      return Object.is(rounded, -0) ? `0` : String(rounded);
+    }
+
+    function computeTransformations() {
+      const seq = getActiveSequence();
+      const notes = seq.notes;
+      const { a, b, c, d } = appState.matrix;
+      let { vt, vy } = appState.shift;
+
+      // Compute raw M*p for every note
+      const rawResults = notes.map((note) => {
+        const tRaw = a * note.t + b * note.y;
+        const yRaw = c * note.t + d * note.y;
+        return { tRaw, yRaw };
+      });
+
+      // If autoAlignTime is enabled and transformed start times drop below 0 (e.g. retrograde),
+      // compute the minimum shift needed or use totalBeats cleanly
+      if (appState.autoAlignTime && rawResults.length > 0) {
+        let minTRaw = Infinity;
+        for (let i = 0; i < rawResults.length; i++) {
+          const tWithShift = rawResults[i].tRaw + vt;
+          if (tWithShift < minTRaw) minTRaw = tWithShift;
+        }
+        if (minTRaw < -0.001) {
+          vt = Number((vt - minTRaw).toFixed(2));
+          appState.shift.vt = vt;
+          const vtEl = document.getElementById(`v-t`);
+          if (vtEl) vtEl.value = vt;
+        }
+      }
+
+      computedPairs = notes.map((note, idx) => {
+        const mpT = rawResults[idx].tRaw;
+        const mpY = rawResults[idx].yRaw;
+        const tPrime = Number((mpT + vt).toFixed(3));
+        const yPrime = Number((mpY + vy).toFixed(3));
+        const durFactor = Math.max(0.25, Math.abs(a) || 1);
+        const dPrime = Number((note.d * (b !== 0 && a === 0 ? 1 : durFactor)).toFixed(3));
+        const midiPrime = Math.max(24, Math.min(108, Math.round(ANCHOR_MIDI + yPrime)));
+
+        return {
+          index: idx,
+          orig: {
+            t: note.t,
+            y: note.y,
+            d: note.d,
+            midi: note.midi,
+            name: midiToName(note.midi)
+          },
+          mp: { t: Number(mpT.toFixed(3)), y: Number(mpY.toFixed(3)) },
+          trans: {
+            t: tPrime,
+            y: yPrime,
+            d: dPrime,
+            midi: midiPrime,
+            name: midiToName(midiPrime)
+          }
+        };
+      });
+
+      // Compute nice plot bounds
+      if (computedPairs.length === 0) {
+        currentBounds = { tMin: 0, tMax: 16, yMin: -12, yMax: 24 };
+      } else {
+        let tMin = 0;
+        let tMax = 4;
+        let yMin = -12;
+        let yMax = 24;
+        for (let i = 0; i < computedPairs.length; i++) {
+          const p = computedPairs[i];
+          tMin = Math.min(tMin, p.orig.t, p.trans.t);
+          tMax = Math.max(tMax, p.orig.t + p.orig.d, p.trans.t + p.trans.d);
+          yMin = Math.min(yMin, p.orig.y - 2, p.trans.y - 2);
+          yMax = Math.max(yMax, p.orig.y + 2, p.trans.y + 2);
+        }
+        currentBounds = {
+          tMin: Math.floor(tMin),
+          tMax: Math.ceil(tMax + 0.5),
+          yMin: Math.floor(yMin / 2) * 2,
+          yMax: Math.ceil(yMax / 2) * 2
+        };
+      }
+    }
+
+    function classifyMatrix(a, b, c, d, vt, vy) {
+      const det = a * d - b * c;
+      const tr = a + d;
+      const eps = 1e-4;
+      const eq = (x, y) => Math.abs(x - y) < eps;
+
+      let detNote = `Invertible`;
+      if (eq(det, 0)) detNote = `Singular · Collapses dimension`;
+      else if (eq(det, 1)) detNote = `Area & orientation preserved`;
+      else if (eq(det, -1)) detNote = `Invertible · Reverses orientation`;
+      else if (det > 0) detNote = `Invertible · Scales area ×${fmtNum(det)}`;
+      else detNote = `Invertible · Reverses & scales ×${fmtNum(Math.abs(det))}`;
+
+      let title = `Custom Linear Map`;
+      let desc = `Transforms each vector (t, y)ᵀ by M with determinant ${fmtNum(det)} and shift (${fmtNum(vt)}, ${fmtNum(vy)})ᵀ.`;
+
+      if (eq(a, 1) && eq(b, 0) && eq(c, 0) && eq(d, 1)) {
+        if (eq(vt, 0) && eq(vy, 0)) {
+          title = `Identity Transformation I₂`;
+          desc = `Leaves every note vector unchanged. The transformed voice doubles the original in unison.`;
+        } else {
+          title = `Pure Translation / Canon (I₂ + v)`;
+          desc = `Preserves contour and rhythm while offsetting time by ${fmtNum(vt)} beats and pitch by ${vy >= 0 ? `+` : ``}${fmtNum(vy)} semitones.`;
+        }
+      } else if (eq(a, 1) && eq(b, 0) && eq(c, 0) && eq(d, -1)) {
+        title = `Pitch Inversion (Reflection F₀)`;
+        desc = `Reflects every interval across the horizontal axis (y ↦ −y), turning ascending phrases into mirror descents.`;
+      } else if (eq(a, -1) && eq(b, 0) && eq(c, 0) && eq(d, 1)) {
+        title = `Time Retrograde (Vertical Reflection)`;
+        desc = `Reverses the temporal sequence (t ↦ −t + ${fmtNum(vt)}) while keeping every pitch intact—playing the melody backwards.`;
+      } else if (eq(a, -1) && eq(b, 0) && eq(c, 0) && eq(d, -1)) {
+        title = `180° Rotation · Retrograde Inversion (R_π)`;
+        desc = `Rotates the melody 180° in time–pitch space: backwards in time and inverted in pitch simultaneously.`;
+      } else if (eq(a, 0) && eq(b, -1) && eq(c, 1) && eq(d, 0)) {
+        title = `90° Counter-Clockwise Rotation (R_π/2)`;
+        desc = `Swaps time and pitch axes: beat positions become semitone heights and original pitches drive rhythmic pacing.`;
+      } else if (eq(a, 0) && eq(b, 1) && eq(c, 1) && eq(d, 0)) {
+        title = `Diagonal Swapper (S₁,₂)`;
+        desc = `Elementary swapper matrix interchanging time and pitch coordinates across the y = t diagonal.`;
+      } else if (eq(b, 0) && eq(c, 0) && a > 0 && d > 0) {
+        title = `Rhythmic / Pitch Multiplier M₁(${fmtNum(a)})·M₂(${fmtNum(d)})`;
+        desc = `Elementary scaling along axes: stretches or compresses time by ${fmtNum(a)}× and pitch intervals by ${fmtNum(d)}×.`;
+      } else if (eq(a, 1) && eq(d, 1) && !eq(c, 0) && eq(b, 0)) {
+        title = `Pitch Shear · Product Adder L₂,₁(${fmtNum(c)})`;
+        desc = `Adds ${fmtNum(c)}× time to pitch (y' = ${fmtNum(c)}t + y), steadily drifting the melody upward or downward over time.`;
+      } else if (eq(det, 0)) {
+        title = `Singular Projection (det = 0)`;
+        desc = `Non-invertible matrix collapsing the 2D motif onto a 1D line or point—echoing MTH-Convo's zero-determinant collapse.`;
+      }
+
+      return { det, tr, detNote, title, desc };
+    }
+
+    // =========================================================================
+    // 5. WEB AUDIO SYNTHESIS ENGINE (WITH INSTANT STOP)
+    // =========================================================================
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === `suspended`) {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function triggerSynthNote(midi, startTime, durationSec, timbre, gainLevel, panValue) {
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+
+      const freq = midiToFreq(midi);
+      const dur = Math.max(0.08, durationSec);
+      const now = ctx.currentTime;
+      const t0 = Math.max(now, startTime);
+
+      const masterGain = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+
+      // Stereo separation when playing duet
+      let outNode = masterGain;
+      if (typeof ctx.createStereoPanner === `function` && typeof panValue === `number`) {
+        const panner = ctx.createStereoPanner();
+        panner.pan.setValueAtTime(panValue, t0);
+        masterGain.connect(panner);
+        panner.connect(ctx.destination);
+        playback.activeNodes.push(panner);
+      } else {
+        masterGain.connect(ctx.destination);
+      }
+
+      filter.connect(outNode);
+      playback.activeNodes.push(masterGain, filter);
+
+      const createdOscs = [];
+
+      if (timbre === `piano`) {
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        osc1.type = `triangle`;
+        osc2.type = `sine`;
+        osc1.frequency.setValueAtTime(freq, t0);
+        osc2.frequency.setValueAtTime(freq * 2, t0);
+
+        const g2 = ctx.createGain();
+        g2.gain.setValueAtTime(0.22, t0);
+        g2.gain.exponentialRampToValueAtTime(0.02, t0 + Math.min(dur, 0.35));
+
+        filter.type = `lowpass`;
+        filter.frequency.setValueAtTime(Math.min(6000, freq * 6), t0);
+        filter.frequency.exponentialRampToValueAtTime(Math.max(400, freq * 2.2), t0 + dur);
+
+        masterGain.gain.setValueAtTime(0.0001, t0);
+        masterGain.gain.linearRampToValueAtTime(gainLevel, t0 + 0.012);
+        masterGain.gain.exponentialRampToValueAtTime(gainLevel * 0.35, t0 + dur * 0.65);
+        masterGain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.08);
+
+        osc1.connect(filter);
+        osc2.connect(g2);
+        g2.connect(filter);
+        createdOscs.push(osc1, osc2);
+        playback.activeNodes.push(g2);
+      } else if (timbre === `trumpet`) {
+        const osc1 = ctx.createOscillator();
+        osc1.type = `sawtooth`;
+        osc1.frequency.setValueAtTime(freq, t0);
+
+        filter.type = `lowpass`;
+        filter.Q.setValueAtTime(2.8, t0);
+        filter.frequency.setValueAtTime(freq * 1.4, t0);
+        filter.frequency.linearRampToValueAtTime(Math.min(5500, freq * 4.8), t0 + 0.09);
+        filter.frequency.exponentialRampToValueAtTime(freq * 2.6, t0 + dur);
+
+        masterGain.gain.setValueAtTime(0.0001, t0);
+        masterGain.gain.linearRampToValueAtTime(gainLevel * 0.85, t0 + 0.045);
+        masterGain.gain.setValueAtTime(gainLevel * 0.78, t0 + Math.max(0.05, dur - 0.04));
+        masterGain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.05);
+
+        osc1.connect(filter);
+        createdOscs.push(osc1);
+      } else if (timbre === `violin`) {
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        osc1.type = `sawtooth`;
+        osc2.type = `triangle`;
+        osc1.frequency.setValueAtTime(freq, t0);
+        osc2.frequency.setValueAtTime(freq * 1.003, t0);
+
+        // Vibrato LFO
+        const lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        lfo.frequency.setValueAtTime(5.4, t0);
+        lfoGain.gain.setValueAtTime(freq * 0.007, t0);
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc1.frequency);
+        lfoGain.connect(osc2.frequency);
+        createdOscs.push(lfo);
+        playback.activeNodes.push(lfoGain);
+
+        filter.type = `lowpass`;
+        filter.frequency.setValueAtTime(Math.min(4800, freq * 3.8), t0);
+
+        const att = Math.min(0.09, dur * 0.35);
+        masterGain.gain.setValueAtTime(0.0001, t0);
+        masterGain.gain.linearRampToValueAtTime(gainLevel * 0.75, t0 + att);
+        masterGain.gain.setValueAtTime(gainLevel * 0.68, t0 + Math.max(att, dur - 0.05));
+        masterGain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.08);
+
+        osc1.connect(filter);
+        osc2.connect(filter);
+        createdOscs.push(osc1, osc2);
+      } else {
+        // Synthesizer
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        osc1.type = `sawtooth`;
+        osc2.type = `square`;
+        osc1.frequency.setValueAtTime(freq, t0);
+        osc2.frequency.setValueAtTime(freq * 0.5, t0);
+
+        const subGain = ctx.createGain();
+        subGain.gain.setValueAtTime(0.28, t0);
+
+        filter.type = `lowpass`;
+        filter.Q.setValueAtTime(4.2, t0);
+        filter.frequency.setValueAtTime(Math.min(6500, freq * 6), t0);
+        filter.frequency.exponentialRampToValueAtTime(Math.max(300, freq * 1.8), t0 + dur);
+
+        masterGain.gain.setValueAtTime(0.0001, t0);
+        masterGain.gain.linearRampToValueAtTime(gainLevel * 0.72, t0 + 0.015);
+        masterGain.gain.exponentialRampToValueAtTime(gainLevel * 0.45, t0 + dur * 0.8);
+        masterGain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.06);
+
+        osc1.connect(filter);
+        osc2.connect(subGain);
+        subGain.connect(filter);
+        createdOscs.push(osc1, osc2);
+        playback.activeNodes.push(subGain);
+      }
+
+      for (let i = 0; i < createdOscs.length; i++) {
+        const osc = createdOscs[i];
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.12);
+        playback.activeNodes.push(osc);
+      }
+    }
+
+    function stopAllAudio(userTriggered) {
+      if (playback.rafId !== null) {
+        cancelAnimationFrame(playback.rafId);
+        playback.rafId = null;
+      }
+      if (playback.stopTimerId !== null) {
+        clearTimeout(playback.stopTimerId);
+        playback.stopTimerId = null;
+      }
+      for (let i = 0; i < playback.activeTimers.length; i++) {
+        clearTimeout(playback.activeTimers[i]);
+      }
+      playback.activeTimers = [];
+
+      // Silence and terminate every active Web Audio node immediately
+      if (audioCtx) {
+        const now = audioCtx.currentTime;
+        for (let i = 0; i < playback.activeNodes.length; i++) {
+          const node = playback.activeNodes[i];
+          try {
+            if (node && node.gain && typeof node.gain.cancelScheduledValues === `function`) {
+              node.gain.cancelScheduledValues(now);
+              node.gain.setValueAtTime(node.gain.value || 0, now);
+              node.gain.linearRampToValueAtTime(0, now + 0.012);
+            }
+            if (node && typeof node.stop === `function`) {
+              node.stop(now + 0.015);
+            }
+            if (node && typeof node.disconnect === `function`) {
+              // Disconnect after fade-out to avoid click
+              setTimeout(() => {
+                try { node.disconnect(); } catch (e) {}
+              }, 25);
+            }
+          } catch (e) {
+            // Node already stopped
+          }
+        }
+      }
+      playback.activeNodes = [];
+      playback.isPlaying = false;
+      playback.mode = null;
+
+      clearPianoHighlights();
+      clearTablePlayingHighlights();
+      updateTransportButtonsState();
+
+      const statusEl = document.getElementById(`playback-status`);
+      const dotEl = document.getElementById(`status-dot`);
+      const cursorHud = document.getElementById(`hud-beat-cursor`);
+      if (dotEl) {
+        dotEl.classList.remove(`playing`);
+      }
+      if (statusEl) {
+        statusEl.textContent = userTriggered
+          ? `Stopped — All Web Audio nodes silenced`
+          : `Playback complete`;
+      }
+      if (cursorHud) {
+        cursorHud.textContent = `Beat: 0.00`;
+      }
+
+      drawTrajectoryCanvas(-1);
+    }
+
+    function playSequence(mode) {
+      if (computedPairs.length === 0) {
+        const statusEl = document.getElementById(`playback-status`);
+        if (statusEl) {
+          statusEl.textContent = `No notes in motif yet — record keys on the piano below first`;
+        }
+        return;
+      }
+
+      stopAllAudio(false);
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+
+      const secPerBeat = 60 / appState.bpm;
+      const tStart = ctx.currentTime + 0.06;
+      let maxBeat = 0;
+
+      const scheduleVoice = (notesList, voiceType, gainAmt, pan) => {
+        for (let i = 0; i < notesList.length; i++) {
+          const nObj = notesList[i];
+          if (nObj.t < -0.001) continue;
+          const onSec = tStart + nObj.t * secPerBeat;
+          const durSec = Math.max(0.08, nObj.d * secPerBeat * 0.9);
+          triggerSynthNote(nObj.midi, onSec, durSec, appState.timbre, gainAmt, pan);
+          if (nObj.t + nObj.d > maxBeat) maxBeat = nObj.t + nObj.d;
+        }
+      };
+
+      const origList = computedPairs.map((p) => ({ ...p.orig, index: p.index }));
+      const transList = computedPairs.map((p) => ({ ...p.trans, index: p.index }));
+
+      if (mode === `original`) {
+        scheduleVoice(origList, `orig`, 0.24, 0);
+      } else if (mode === `transformed`) {
+        scheduleVoice(transList, `trans`, 0.24, 0);
+      } else {
+        scheduleVoice(origList, `orig`, 0.19, -0.35);
+        scheduleVoice(transList, `trans`, 0.19, 0.35);
+      }
+
+      playback.isPlaying = true;
+      playback.mode = mode;
+      playback.startTimeAudio = tStart;
+      playback.totalBeats = Math.max(1, maxBeat);
+      playback.totalSec = playback.totalBeats * secPerBeat + 0.15;
+
+      updateTransportButtonsState();
+      const dotEl = document.getElementById(`status-dot`);
+      const statusEl = document.getElementById(`playback-status`);
+      if (dotEl) dotEl.classList.add(`playing`);
+      if (statusEl) {
+        const modeName = mode === `duet`
+          ? `Playing Duet (Original + Transformed)`
+          : (mode === `original` ? `Playing Original Solo` : `Playing Transformed Solo`);
+        statusEl.textContent = `${modeName} · ${appState.bpm} BPM`;
+      }
+
+      const tick = () => {
+        if (!playback.isPlaying || !audioCtx) return;
+        const elapsed = audioCtx.currentTime - playback.startTimeAudio;
+        const curBeat = elapsed / secPerBeat;
+
+        if (elapsed >= playback.totalSec) {
+          stopAllAudio(false);
+          return;
+        }
+
+        const cursorHud = document.getElementById(`hud-beat-cursor`);
+        if (cursorHud) {
+          cursorHud.textContent = `Beat: ${Math.max(0, curBeat).toFixed(2)}`;
+        }
+
+        updateLiveHighlights(curBeat, mode);
+        drawTrajectoryCanvas(curBeat);
+        playback.rafId = requestAnimationFrame(tick);
+      };
+
+      playback.rafId = requestAnimationFrame(tick);
+    }
+
+    function updateLiveHighlights(curBeat, mode) {
+      clearPianoHighlights();
+      clearTablePlayingHighlights();
+
+      const origActive = new Set();
+      const transActive = new Set();
+
+      for (let i = 0; i < computedPairs.length; i++) {
+        const pair = computedPairs[i];
+        let hit = false;
+        if ((mode === `original` || mode === `duet`) && curBeat >= pair.orig.t && curBeat < pair.orig.t + pair.orig.d) {
+          origActive.add(pair.orig.midi);
+          hit = true;
+        }
+        if ((mode === `transformed` || mode === `duet`) && curBeat >= pair.trans.t && curBeat < pair.trans.t + pair.trans.d) {
+          transActive.add(pair.trans.midi);
+          hit = true;
+        }
+        if (hit) {
+          const rowEl = document.getElementById(`math-row-${i}`);
+          if (rowEl) rowEl.classList.add(`row-playing`);
+        }
+      }
+
+      for (let m = PIANO_MIN_MIDI; m <= PIANO_MAX_MIDI; m++) {
+        const keyEl = document.getElementById(`piano-key-${m}`);
+        if (!keyEl) continue;
+        const hasO = origActive.has(m);
+        const hasT = transActive.has(m);
+        if (hasO && hasT) keyEl.classList.add(`active-both`);
+        else if (hasO) keyEl.classList.add(`active-orig`);
+        else if (hasT) keyEl.classList.add(`active-trans`);
+      }
+    }
+
+    function updateTransportButtonsState() {
+      const btnOrig = document.getElementById(`btn-play-orig`);
+      const btnTrans = document.getElementById(`btn-play-trans`);
+      const btnDuet = document.getElementById(`btn-play-duet`);
+      if (btnOrig) btnOrig.classList.toggle(`btn-active-playing`, playback.isPlaying && playback.mode === `original`);
+      if (btnTrans) btnTrans.classList.toggle(`btn-active-playing`, playback.isPlaying && playback.mode === `transformed`);
+      if (btnDuet) btnDuet.classList.toggle(`btn-active-playing`, playback.isPlaying && playback.mode === `duet`);
+    }
+
+    // =========================================================================
+    // 6. 2D VECTOR TRAJECTORY CANVAS RENDERER
+    // =========================================================================
+    function getThemeColors() {
+      const cs = getComputedStyle(document.documentElement);
+      return {
+        bg: cs.getPropertyValue(`--background`).trim(),
+        surface: cs.getPropertyValue(`--surface-container`).trim(),
+        grid: cs.getPropertyValue(`--outline-variant`).trim(),
+        axis: cs.getPropertyValue(`--outline`).trim(),
+        text: cs.getPropertyValue(`--on-surface`).trim(),
+        muted: cs.getPropertyValue(`--on-surface-variant`).trim(),
+        orig: cs.getPropertyValue(`--data-1`).trim(),
+        trans: cs.getPropertyValue(`--data-2`).trim(),
+        map: cs.getPropertyValue(`--data-3`).trim(),
+        warn: cs.getPropertyValue(`--data-4`).trim(),
+        fontMono: cs.getPropertyValue(`--font-label`).trim()
+      };
+    }
+
+    let canvasScreenPoints = []; // for hit testing hover/tap
+
+    function drawTrajectoryCanvas(playheadBeat) {
+      const canvas = document.getElementById(`trajectory-canvas`);
+      if (!canvas) return;
+      const ctx = canvas.getContext(`2d`);
+      if (!ctx) return;
+
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.round(rect.width * dpr);
+      const h = Math.round(rect.height * dpr);
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      const cw = rect.width;
+      const ch = rect.height;
+      const pal = getThemeColors();
+
+      const pad = { left: 56, right: 20, top: 20, bottom: 38 };
+      const plotW = Math.max(40, cw - pad.left - pad.right);
+      const plotH = Math.max(40, ch - pad.top - pad.bottom);
+
+      ctx.fillStyle = pal.bg;
+      ctx.fillRect(0, 0, cw, ch);
+
+      const { tMin, tMax, yMin, yMax } = currentBounds;
+      const tSpan = Math.max(1, tMax - tMin);
+      const ySpan = Math.max(1, yMax - yMin);
+
+      const toX = (t) => pad.left + ((t - tMin) / tSpan) * plotW;
+      const toY = (y) => pad.top + plotH - ((y - yMin) / ySpan) * plotH;
+
+      // Gridlines: horizontal (pitch every 6 semitones / octave)
+      ctx.font = `500 10px ${pal.fontMono}`;
+      ctx.textBaseline = `middle`;
+      ctx.textAlign = `right`;
+
+      const yStep = ySpan > 36 ? 12 : 6;
+      const yStart = Math.ceil(yMin / yStep) * yStep;
+      for (let yVal = yStart; yVal <= yMax; yVal += yStep) {
+        const py = toY(yVal);
+        ctx.strokeStyle = yVal === 0 ? pal.axis : pal.grid;
+        ctx.lineWidth = yVal === 0 ? 1.5 : 1;
+        ctx.setLineDash(yVal === 0 ? [] : [3, 4]);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, py);
+        ctx.lineTo(cw - pad.right, py);
+        ctx.stroke();
+
+        ctx.fillStyle = yVal === 0 ? pal.orig : pal.muted;
+        const noteLbl = midiToName(ANCHOR_MIDI + yVal);
+        ctx.fillText(`${noteLbl} (${yVal >= 0 ? `+` : ``}${yVal})`, pad.left - 6, py);
+      }
+
+      // Gridlines: vertical (time beats)
+      ctx.textAlign = `center`;
+      ctx.textBaseline = `top`;
+      const tStep = tSpan > 36 ? 4 : (tSpan > 16 ? 2 : 1);
+      const tStart = Math.ceil(tMin / tStep) * tStep;
+      for (let tVal = tStart; tVal <= tMax; tVal += tStep) {
+        const px = toX(tVal);
+        ctx.strokeStyle = tVal === 0 ? pal.axis : pal.grid;
+        ctx.lineWidth = tVal === 0 ? 1.5 : 1;
+        ctx.setLineDash(tVal === 0 ? [] : [3, 4]);
+        ctx.beginPath();
+        ctx.moveTo(px, pad.top);
+        ctx.lineTo(px, ch - pad.bottom);
+        ctx.stroke();
+
+        ctx.fillStyle = pal.muted;
+        ctx.fillText(`${tVal}b`, px, ch - pad.bottom + 6);
+      }
+
+      ctx.setLineDash([]);
+
+      // Axis titles
+      ctx.fillStyle = pal.muted;
+      ctx.font = `500 10px ${pal.fontMono}`;
+      ctx.textAlign = `right`;
+      ctx.fillText(`TIME t (BEATS) →`, cw - pad.right, ch - 13);
+
+      // Empty state message inside canvas if no notes
+      if (computedPairs.length === 0) {
+        ctx.fillStyle = pal.muted;
+        ctx.font = `500 13px ${pal.fontMono}`;
+        ctx.textAlign = `center`;
+        ctx.textBaseline = `middle`;
+        ctx.fillText(`Custom motif is empty — click "Record Custom Motif" and play keys below.`, cw / 2, ch / 2);
+        ctx.restore();
+        canvasScreenPoints = [];
+        return;
+      }
+
+      canvasScreenPoints = [];
+
+      // Optional mapping vectors p -> p'
+      if (appState.showMappingVectors) {
+        ctx.strokeStyle = pal.map;
+        ctx.lineWidth = 1;
+        ctx.globalAlpha = 0.45;
+        ctx.setLineDash([4, 3]);
+        for (let i = 0; i < computedPairs.length; i++) {
+          const pair = computedPairs[i];
+          ctx.beginPath();
+          ctx.moveTo(toX(pair.orig.t), toY(pair.orig.y));
+          ctx.lineTo(toX(pair.trans.t), toY(pair.trans.y));
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+      }
+
+      // Draw Transformed Trajectory (Sky Blue)
+      ctx.strokeStyle = pal.trans;
+      ctx.lineWidth = 1.8;
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath();
+      for (let i = 0; i < computedPairs.length; i++) {
+        const p = computedPairs[i].trans;
+        const x = toX(p.t);
+        const y = toY(p.y);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      // Draw Original Trajectory (Celestial Brass)
+      ctx.strokeStyle = pal.orig;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < computedPairs.length; i++) {
+        const p = computedPairs[i].orig;
+        const x = toX(p.t);
+        const y = toY(p.y);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Draw Duration Bars & Nodes
+      for (let i = 0; i < computedPairs.length; i++) {
+        const pair = computedPairs[i];
+        const ox = toX(pair.orig.t);
+        const oy = toY(pair.orig.y);
+        const oxEnd = toX(pair.orig.t + pair.orig.d);
+
+        const tx = toX(pair.trans.t);
+        const ty = toY(pair.trans.y);
+        const txEnd = toX(pair.trans.t + pair.trans.d);
+
+        const isSelected = appState.selectedRowIndex === i;
+        const isOrigHovered = appState.hoveredNode && appState.hoveredNode.voice === `orig` && appState.hoveredNode.index === i;
+        const isTransHovered = appState.hoveredNode && appState.hoveredNode.voice === `trans` && appState.hoveredNode.index === i;
+        const isOrigSounding = playheadBeat >= pair.orig.t && playheadBeat < pair.orig.t + pair.orig.d;
+        const isTransSounding = playheadBeat >= pair.trans.t && playheadBeat < pair.trans.t + pair.trans.d;
+
+        // Duration spans
+        ctx.strokeStyle = pal.trans;
+        ctx.lineWidth = isTransSounding ? 5 : 3;
+        ctx.globalAlpha = 0.55;
+        ctx.beginPath();
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(txEnd, ty);
+        ctx.stroke();
+
+        ctx.strokeStyle = pal.orig;
+        ctx.lineWidth = isOrigSounding ? 5 : 3;
+        ctx.globalAlpha = 0.65;
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(oxEnd, oy);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Mapping highlight on hover/select
+        if (isSelected || isOrigHovered || isTransHovered) {
+          ctx.strokeStyle = pal.map;
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(ox, oy);
+          ctx.lineTo(tx, ty);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Transformed node (diamond)
+        const rT = (isTransHovered || isSelected || isTransSounding) ? 5.5 : 3.8;
+        ctx.fillStyle = isTransSounding ? pal.map : pal.trans;
+        ctx.beginPath();
+        ctx.moveTo(tx, ty - rT);
+        ctx.lineTo(tx + rT, ty);
+        ctx.lineTo(tx, ty + rT);
+        ctx.lineTo(tx - rT, ty);
+        ctx.closePath();
+        ctx.fill();
+
+        // Original node (circle)
+        const rO = (isOrigHovered || isSelected || isOrigSounding) ? 5.5 : 4;
+        ctx.fillStyle = isOrigSounding ? pal.map : pal.orig;
+        ctx.beginPath();
+        ctx.arc(ox, oy, rO, 0, Math.PI * 2);
+        ctx.fill();
+
+        canvasScreenPoints.push(
+          { voice: `orig`, index: i, x: ox, y: oy, pair },
+          { voice: `trans`, index: i, x: tx, y: ty, pair }
+        );
+      }
+
+      // Live Playhead Cursor
+      if (playheadBeat >= 0) {
+        const px = toX(playheadBeat);
+        if (px >= pad.left && px <= cw - pad.right) {
+          ctx.strokeStyle = pal.map;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(px, pad.top);
+          ctx.lineTo(px, ch - pad.bottom);
+          ctx.stroke();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    function initCanvasInteractions() {
+      const canvas = document.getElementById(`trajectory-canvas`);
+      if (!canvas) return;
+
+      const findNearestNode = (clientX, clientY) => {
+        const rect = canvas.getBoundingClientRect();
+        const mx = clientX - rect.left;
+        const my = clientY - rect.top;
+        let best = null;
+        let bestDist = 18;
+        for (let i = 0; i < canvasScreenPoints.length; i++) {
+          const pt = canvasScreenPoints[i];
+          const dist = Math.hypot(pt.x - mx, pt.y - my);
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = pt;
+          }
+        }
+        return best;
+      };
+
+      canvas.addEventListener(`mousemove`, (e) => {
+        const hit = findNearestNode(e.clientX, e.clientY);
+        const hud = document.getElementById(`canvas-hover-hud`);
+        if (hit) {
+          appState.hoveredNode = { voice: hit.voice, index: hit.index };
+          const p = hit.pair;
+          if (hud) {
+            hud.innerHTML = `<span><strong style="color: var(--data-1)">#${p.index + 1} Orig:</strong> ${p.orig.name} (${fmtNum(p.orig.t)}, ${fmtNum(p.orig.y)})ᵀ → <strong style="color: var(--data-2)">Trans:</strong> ${p.trans.name} (${fmtNum(p.trans.t)}, ${fmtNum(p.trans.y)})ᵀ</span><span class="coord-label">Click node to audition</span>`;
+          }
+          drawTrajectoryCanvas(-1);
+        } else if (appState.hoveredNode) {
+          appState.hoveredNode = null;
+          if (hud) {
+            hud.innerHTML = `<span>Hover or tap any note node on the trajectory to inspect its coordinates and audition its pitch.</span><span class="coord-label" id="hud-beat-cursor">Beat: 0.00</span>`;
+          }
+          drawTrajectoryCanvas(-1);
+        }
+      });
+
+      canvas.addEventListener(`mouseleave`, () => {
+        if (appState.hoveredNode) {
+          appState.hoveredNode = null;
+          drawTrajectoryCanvas(-1);
+        }
+      });
+
+      canvas.addEventListener(`click`, (e) => {
+        const hit = findNearestNode(e.clientX, e.clientY);
+        if (hit) {
+          selectAndAuditionPair(hit.index);
+        }
+      });
+    }
+
+    // =========================================================================
+    // 7. 3-OCTAVE VIRTUAL PIANO KEYBOARD & RECORDING
+    // =========================================================================
+    function buildVirtualPiano() {
+      const container = document.getElementById(`piano-keyboard`);
+      if (!container) return;
+      container.innerHTML = ``;
+
+      const isBlack = (semi) => [1, 3, 6, 8, 10].includes(semi);
+      let whiteCount = 0;
+      for (let m = PIANO_MIN_MIDI; m <= PIANO_MAX_MIDI; m++) {
+        if (!isBlack(m % 12)) whiteCount++;
+      }
+
+      const whiteWidthPct = 100 / whiteCount;
+      let whiteIdx = 0;
+
+      for (let m = PIANO_MIN_MIDI; m <= PIANO_MAX_MIDI; m++) {
+        const semi = m % 12;
+        const name = midiToName(m);
+        const btn = document.createElement(`button`);
+        btn.type = `button`;
+        btn.id = `piano-key-${m}`;
+        btn.dataset.midi = String(m);
+        btn.setAttribute(`aria-label`, `Piano key ${name}, y equals ${m - ANCHOR_MIDI}`);
+
+        if (!isBlack(semi)) {
+          btn.className = `piano-key-white` + (m === ANCHOR_MIDI ? ` key-anchor-c4` : ``);
+          btn.style.left = `${whiteIdx * whiteWidthPct}%`;
+          btn.style.width = `${whiteWidthPct}%`;
+          btn.textContent = (semi === 0 || m === PIANO_MAX_MIDI) ? name : ``;
+          if (m === ANCHOR_MIDI) {
+            btn.title = `Middle C (C4 · y = 0 anchor)`;
+          }
+          whiteIdx++;
+        } else {
+          btn.className = `piano-key-black`;
+          const blackW = whiteWidthPct * 0.62;
+          btn.style.left = `${(whiteIdx * whiteWidthPct) - (blackW / 2)}%`;
+          btn.style.width = `${blackW}%`;
+          btn.textContent = ``;
+        }
+
+        btn.addEventListener(`pointerdown`, (e) => {
+          e.preventDefault();
+          handlePianoKeyPress(m, btn);
+        });
+
+        container.appendChild(btn);
+      }
+    }
+
+    function handlePianoKeyPress(midi, btnEl) {
+      const ctx = ensureAudioContext();
+      if (ctx) {
+        triggerSynthNote(midi, ctx.currentTime, 0.5, appState.timbre, 0.25, 0);
+      }
+
+      if (btnEl) {
+        btnEl.classList.add(`active-manual`);
+        setTimeout(() => btnEl.classList.remove(`active-manual`), 180);
+      }
+
+      const name = midiToName(midi);
+      const y = midi - ANCHOR_MIDI;
+      const feedback = document.getElementById(`piano-last-played`);
+      if (feedback) {
+        feedback.textContent = `Played: ${name} · MIDI ${midi} · Pitch vector y = ${y >= 0 ? `+` : ``}${y} semitones`;
+      }
+
+      if (appState.isRecording) {
+        appState.customTokens.push({ midi, d: appState.recordStepDur });
+        if (appState.themeKey !== `custom`) {
+          appState.themeKey = `custom`;
+          const sel = document.getElementById(`theme-select`);
+          if (sel) sel.value = `custom`;
+        }
+        refreshAllUI();
+        savePersistedState();
+      }
+    }
+
+    function clearPianoHighlights() {
+      for (let m = PIANO_MIN_MIDI; m <= PIANO_MAX_MIDI; m++) {
+        const el = document.getElementById(`piano-key-${m}`);
+        if (el) {
+          el.classList.remove(`active-orig`, `active-trans`, `active-both`);
+        }
+      }
+    }
+
+    function clearTablePlayingHighlights() {
+      const rows = document.querySelectorAll(`#math-table-body tr.row-playing`);
+      for (let i = 0; i < rows.length; i++) {
+        rows[i].classList.remove(`row-playing`);
+      }
+    }
+
+    // =========================================================================
+    // 8. UI RENDERING & EVENT HANDLERS (HOISTED FUNCTIONS)
+    // =========================================================================
+    function handleThemeChange(val) {
+      stopAllAudio(false);
+      appState.themeKey = val;
+      appState.selectedRowIndex = -1;
+
+      if (val !== `custom` && THEMES[val]) {
+        const theme = THEMES[val];
+        appState.bpm = theme.defaultBpm;
+        const slider = document.getElementById(`bpm-slider`);
+        const readout = document.getElementById(`bpm-readout`);
+        if (slider) slider.value = String(appState.bpm);
+        if (readout) readout.textContent = String(appState.bpm);
+
+        // Apply musical default transformation tailored for this theme
+        applyPreset(theme.defaultPreset, true);
+        if (typeof theme.defaultVy === `number`) {
+          appState.shift.vy = theme.defaultVy;
+          const vyEl = document.getElementById(`v-y`);
+          if (vyEl) vyEl.value = String(theme.defaultVy);
+        }
+      }
+
+      refreshAllUI();
+      savePersistedState();
+    }
+
+    function handleTimbreChange(val) {
+      appState.timbre = val;
+      savePersistedState();
+    }
+
+    function handleBpmChange(val) {
+      const num = Math.min(220, Math.max(40, Number(val) || 108));
+      appState.bpm = num;
+      const readout = document.getElementById(`bpm-readout`);
+      if (readout) readout.textContent = String(num);
+      savePersistedState();
+    }
+
+    function handleVisualOptionChange() {
+      const mapCb = document.getElementById(`toggle-mapping-vectors`);
+      appState.showMappingVectors = Boolean(mapCb && mapCb.checked);
+      drawTrajectoryCanvas(-1);
+      savePersistedState();
+    }
+
+    function handleAutoShiftToggle(checked) {
+      appState.autoAlignTime = Boolean(checked);
+      if (!appState.autoAlignTime) {
+        // Leave user shift untouched
+      }
+      refreshAllUI();
+      savePersistedState();
+    }
+
+    function handleMatrixInput() {
+      const a = Number(document.getElementById(`m-a`)?.value) || 0;
+      const b = Number(document.getElementById(`m-b`)?.value) || 0;
+      const c = Number(document.getElementById(`m-c`)?.value) || 0;
+      const d = Number(document.getElementById(`m-d`)?.value) || 0;
+      appState.matrix = { a, b, c, d };
+      appState.activePreset = `custom`;
+      refreshAllUI();
+      savePersistedState();
+    }
+
+    function handleShiftInput() {
+      const vt = Number(document.getElementById(`v-t`)?.value) || 0;
+      const vy = Number(document.getElementById(`v-y`)?.value) || 0;
+      appState.shift = { vt, vy };
+      appState.activePreset = `custom`;
+      refreshAllUI();
+      savePersistedState();
+    }
+
+    function applyPreset(presetKey, skipSave) {
+      const seq = getActiveSequence();
+      const totalT = seq.totalBeats || 8;
+      let m = { a: 1, b: 0, c: 0, d: 1 };
+      let v = { vt: 0, vy: 0 };
+
+      if (presetKey === `inversion`) {
+        m = { a: 1, b: 0, c: 0, d: -1 };
+        v = { vt: 0, vy: 12 };
+      } else if (presetKey === `retrograde`) {
+        m = { a: -1, b: 0, c: 0, d: 1 };
+        v = { vt: totalT, vy: 0 };
+      } else if (presetKey === `rotation180`) {
+        m = { a: -1, b: 0, c: 0, d: -1 };
+        v = { vt: totalT, vy: 12 };
+      } else if (presetKey === `canon5th`) {
+        m = { a: 1, b: 0, c: 0, d: 1 };
+        v = { vt: 2, vy: 7 };
+      } else if (presetKey === `augment`) {
+        m = { a: 2, b: 0, c: 0, d: 1 };
+        v = { vt: 0, vy: 0 };
+      } else if (presetKey === `diminution`) {
+        m = { a: 0.5, b: 0, c: 0, d: 1 };
+        v = { vt: 0, vy: 12 };
+      } else if (presetKey === `shear`) {
+        m = { a: 1, b: 0, c: 0.5, d: 1 };
+        v = { vt: 0, vy: 0 };
+      } else if (presetKey === `swap90`) {
+        m = { a: 0, b: -1, c: 1, d: 0 };
+        v = { vt: 12, vy: 0 };
+      } else {
+        m = { a: 1, b: 0, c: 0, d: 1 };
+        v = { vt: 0, vy: 0 };
+      }
+
+      appState.matrix = m;
+      appState.shift = v;
+      appState.activePreset = presetKey;
+      syncMatrixInputsFromState();
+      refreshAllUI();
+      if (!skipSave) savePersistedState();
+    }
+
+    function syncMatrixInputsFromState() {
+      const ma = document.getElementById(`m-a`);
+      const mb = document.getElementById(`m-b`);
+      const mc = document.getElementById(`m-c`);
+      const md = document.getElementById(`m-d`);
+      const vt = document.getElementById(`v-t`);
+      const vy = document.getElementById(`v-y`);
+      if (ma) ma.value = String(appState.matrix.a);
+      if (mb) mb.value = String(appState.matrix.b);
+      if (mc) mc.value = String(appState.matrix.c);
+      if (md) md.value = String(appState.matrix.d);
+      if (vt) vt.value = String(appState.shift.vt);
+      if (vy) vy.value = String(appState.shift.vy);
+    }
+
+    function toggleRecording() {
+      appState.isRecording = !appState.isRecording;
+      const btn = document.getElementById(`btn-record-toggle`);
+      const lbl = document.getElementById(`record-btn-label`);
+      const dot = document.getElementById(`status-dot`);
+      const status = document.getElementById(`playback-status`);
+
+      if (appState.isRecording) {
+        if (appState.themeKey !== `custom`) {
+          appState.themeKey = `custom`;
+          const sel = document.getElementById(`theme-select`);
+          if (sel) sel.value = `custom`;
+          refreshAllUI();
+        }
+        if (btn) btn.classList.add(`btn-stop`);
+        if (lbl) lbl.textContent = `Stop Recording`;
+        if (dot) dot.classList.add(`recording`);
+        if (status) status.textContent = `Recording Custom Motif — play keys on the 3-octave piano`;
+      } else {
+        if (btn) btn.classList.remove(`btn-stop`);
+        if (lbl) lbl.textContent = `Record Custom Motif`;
+        if (dot) dot.classList.remove(`recording`);
+        if (status) status.textContent = `Recording paused — ${appState.customTokens.filter(x => x.midi !== null).length} notes captured`;
+      }
+      savePersistedState();
+    }
+
+    function handleRecordDurChange(val) {
+      appState.recordStepDur = Number(val) || 1;
+      savePersistedState();
+    }
+
+    function addCustomRest() {
+      appState.customTokens.push({ midi: null, d: appState.recordStepDur });
+      if (appState.themeKey !== `custom`) {
+        appState.themeKey = `custom`;
+        const sel = document.getElementById(`theme-select`);
+        if (sel) sel.value = `custom`;
+      }
+      refreshAllUI();
+      savePersistedState();
+    }
+
+    function undoCustomNote() {
+      if (appState.customTokens.length > 0) {
+        appState.customTokens.pop();
+        refreshAllUI();
+        savePersistedState();
+      }
+    }
+
+    function clearCustomMotif(btn) {
+      if (appState.customTokens.length === 0) return;
+      if (btn && btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirm Clear?`;
+        setTimeout(() => {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `Clear Custom`;
+          }
+        }, 3000);
+        return;
+      }
+      if (btn) {
+        btn.dataset.armed = `false`;
+        btn.textContent = `Clear Custom`;
+      }
+      appState.customTokens = [];
+      if (appState.themeKey === `custom`) {
+        stopAllAudio(false);
+      }
+      refreshAllUI();
+      savePersistedState();
+    }
+
+    function selectAndAuditionPair(index) {
+      const pair = computedPairs[index];
+      if (!pair) return;
+      appState.selectedRowIndex = index;
+
+      const ctx = ensureAudioContext();
+      if (ctx) {
+        const now = ctx.currentTime;
+        triggerSynthNote(pair.orig.midi, now, 0.45, appState.timbre, 0.22, -0.35);
+        triggerSynthNote(pair.trans.midi, now + 0.14, 0.45, appState.timbre, 0.22, 0.35);
+      }
+
+      clearPianoHighlights();
+      const kO = document.getElementById(`piano-key-${pair.orig.midi}`);
+      const kT = document.getElementById(`piano-key-${pair.trans.midi}`);
+      if (pair.orig.midi === pair.trans.midi && kO) {
+        kO.classList.add(`active-both`);
+      } else {
+        if (kO) kO.classList.add(`active-orig`);
+        if (kT) kT.classList.add(`active-trans`);
+      }
+      setTimeout(clearPianoHighlights, 450);
+
+      renderMathTable();
+      drawTrajectoryCanvas(-1);
+    }
+
+    function renderMathBreakdownAndHeader() {
+      const { a, b, c, d } = appState.matrix;
+      const { vt, vy } = appState.shift;
+      const info = classifyMatrix(a, b, c, d, vt, vy);
+
+      // Header badges & theme meta
+      const motifCountBadge = document.getElementById(`header-motif-count`);
+      const detBadge = document.getElementById(`header-det-badge`);
+      const themeMeta = document.getElementById(`theme-meta-label`);
+      const customBadge = document.getElementById(`custom-count-badge`);
+
+      const noteCount = computedPairs.length;
+      if (motifCountBadge) motifCountBadge.textContent = `${noteCount} Note Vectors`;
+      if (detBadge) detBadge.textContent = `det(M) = ${fmtNum(info.det)}`;
+      if (customBadge) {
+        const customNotesCount = appState.customTokens.filter(x => x.midi !== null).length;
+        customBadge.textContent = `Custom: ${customNotesCount} notes`;
+      }
+      if (themeMeta) {
+        if (appState.themeKey === `custom`) {
+          themeMeta.textContent = `Custom · ${noteCount} Notes`;
+        } else {
+          const tObj = THEMES[appState.themeKey];
+          themeMeta.textContent = `${tObj ? tObj.keyLabel : ``} · ${noteCount} Notes`;
+        }
+      }
+
+      // Preset button highlight
+      const presetBtns = document.querySelectorAll(`.preset-btn`);
+      for (let i = 0; i < presetBtns.length; i++) {
+        presetBtns[i].classList.toggle(`active`, presetBtns[i].dataset.preset === appState.activePreset);
+      }
+
+      // Invariants tiles
+      const statDet = document.getElementById(`stat-det`);
+      const statDetNote = document.getElementById(`stat-det-note`);
+      const statTrace = document.getElementById(`stat-trace`);
+      const statTraceNote = document.getElementById(`stat-trace-note`);
+      const classBox = document.getElementById(`matrix-classification`);
+
+      if (statDet) statDet.textContent = fmtNum(info.det);
+      if (statDetNote) statDetNote.textContent = info.detNote;
+      if (statTrace) statTrace.textContent = fmtNum(info.tr);
+      if (statTraceNote) statTraceNote.textContent = `Sum a + d = ${fmtNum(a)} + (${fmtNum(d)})`;
+      if (classBox) {
+        classBox.innerHTML = `<strong>${info.title}:</strong> ${info.desc}`;
+      }
+
+      // Canvas range label
+      const rangeLbl = document.getElementById(`canvas-range-label`);
+      if (rangeLbl) {
+        rangeLbl.textContent = `t ∈ [${currentBounds.tMin}, ${currentBounds.tMax}] beats · y ∈ [${currentBounds.yMin}, ${currentBounds.yMax}]`;
+      }
+
+      // Live Formula Strip
+      const mBox = document.getElementById(`formula-m-box`);
+      const vBox = document.getElementById(`formula-v-box`);
+      const exprBox = document.getElementById(`formula-expr-box`);
+      const invInline = document.getElementById(`formula-invariants-inline`);
+
+      if (mBox) {
+        mBox.innerHTML = `<span>${fmtNum(a)}</span><span>${fmtNum(b)}</span><span>${fmtNum(c)}</span><span>${fmtNum(d)}</span>`;
+      }
+      if (vBox) {
+        vBox.innerHTML = `<span>${fmtNum(vt)}</span><span>${fmtNum(vy)}</span>`;
+      }
+      if (exprBox) {
+        exprBox.innerHTML = `<span>${fmtNum(a)}·t + ${fmtNum(b)}·y + ${fmtNum(vt)}</span><span>${fmtNum(c)}·t + ${fmtNum(d)}·y + ${fmtNum(vy)}</span>`;
+      }
+      if (invInline) {
+        const invStatus = Math.abs(info.det) < 1e-4 ? `Singular (Non-Invertible)` : `Invertible (M⁻¹ exists)`;
+        invInline.textContent = `det(M) = ${fmtNum(info.det)} · Tr(M) = ${fmtNum(info.tr)} · ${invStatus}`;
+      }
+    }
+
+    function renderMathTable() {
+      const tbody = document.getElementById(`math-table-body`);
+      const countLbl = document.getElementById(`table-count-label`);
+      if (!tbody) return;
+
+      if (countLbl) {
+        countLbl.textContent = `Showing ${computedPairs.length} Vectors`;
+      }
+
+      if (computedPairs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="cell-muted" style="text-align:center; padding: 1.5rem;">No note vectors in this motif yet. Enable recording and tap keys on the 3-octave piano above.</td></tr>`;
+        return;
+      }
+
+      let html = ``;
+      for (let i = 0; i < computedPairs.length; i++) {
+        const p = computedPairs[i];
+        const rowClass = appState.selectedRowIndex === i ? `row-highlighted` : ``;
+        html += `<tr id="math-row-${i}" class="${rowClass}" onclick="selectAndAuditionPair(${i})">`;
+        html += `<td class="cell-muted">${i + 1}</td>`;
+        html += `<td class="cell-orig">${p.orig.name}</td>`;
+        html += `<td>(${fmtNum(p.orig.t)}, ${fmtNum(p.orig.y)})ᵀ</td>`;
+        html += `<td class="cell-muted">(${fmtNum(p.mp.t)}, ${fmtNum(p.mp.y)})ᵀ</td>`;
+        html += `<td class="cell-trans">(${fmtNum(p.trans.t)}, ${fmtNum(p.trans.y)})ᵀ</td>`;
+        html += `<td class="cell-trans">${p.trans.name}</td>`;
+        html += `<td class="num cell-muted">${fmtNum(p.orig.d)} → ${fmtNum(p.trans.d)}</td>`;
+        html += `<td class="num"><button type="button" class="btn btn-sm" onclick="event.stopPropagation(); selectAndAuditionPair(${i})">Hear</button></td>`;
+        html += `</tr>`;
+      }
+      tbody.innerHTML = html;
+    }
+
+    function refreshAllUI() {
+      computeTransformations();
+      renderMathBreakdownAndHeader();
+      renderMathTable();
+      drawTrajectoryCanvas(-1);
+    }
+
+    // =========================================================================
+    // 9. INITIALIZATION
+    // =========================================================================
+    async function initApp() {
+      buildVirtualPiano();
+      initCanvasInteractions();
+
+      await loadPersistedState();
+
+      // Sync DOM controls from restored or default state
+      const themeSel = document.getElementById(`theme-select`);
+      const timbreSel = document.getElementById(`timbre-select`);
+      const bpmSlider = document.getElementById(`bpm-slider`);
+      const bpmReadout = document.getElementById(`bpm-readout`);
+      const mapCb = document.getElementById(`toggle-mapping-vectors`);
+      const autoCb = document.getElementById(`toggle-auto-shift`);
+      const durSel = document.getElementById(`record-step-dur`);
+
+      if (themeSel) themeSel.value = appState.themeKey;
+      if (timbreSel) timbreSel.value = appState.timbre;
+      if (bpmSlider) bpmSlider.value = String(appState.bpm);
+      if (bpmReadout) bpmReadout.textContent = String(appState.bpm);
+      if (mapCb) mapCb.checked = appState.showMappingVectors;
+      if (autoCb) autoCb.checked = appState.autoAlignTime;
+      if (durSel) durSel.value = String(appState.recordStepDur);
+
+      syncMatrixInputsFromState();
+      refreshAllUI();
+
+      // Resize observer for crisp canvas scaling
+      const canvasEl = document.getElementById(`trajectory-canvas`);
+      if (canvasEl && typeof ResizeObserver === `function`) {
+        const ro = new ResizeObserver(() => {
+          drawTrajectoryCanvas(-1);
+        });
+        ro.observe(canvasEl.parentElement);
+      }
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>
